@@ -1,0 +1,158 @@
+
+#player-list {
+  max-width: 300px;
+  margin: 20px auto;
+  text-align: left;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 0 5px rgba(0,0,0,0.2);
+}
+
+#player-list li {
+  padding: 5px 10px;
+  border-bottom: 1px solid #eee;
+}
+
+#player-list li:last-child {
+  border-bottom: none;
+}
+
+#quit-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.6);
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+#quit-modal .qm-card {
+  background: #fff;
+  padding: 16px 18px;
+  border-radius: 10px;
+  width: min(92vw, 360px);
+  box-shadow: 0 8px 28px rgba(0,0,0,.25);
+  text-align: left;
+}
+
+#quit-modal .qm-card h3 {
+  margin: 0 0 6px;
+  color: #333;
+}
+
+#quit-modal .qm-card p {
+  margin: 0 0 12px;
+  color: #666;
+}
+
+.qm-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.qm-actions button {
+  padding: 8px 12px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+  background: #f5f5f5;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.qm-actions .danger {
+  background: #f04747;
+  border-color: #f04747;
+  color: #fff;
+}
+
+.qm-actions .danger:hover {
+  background: #e03838;
+}
+
+input[type="text"], input[type="color"], input[type="number"] {
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  margin: 4px;
+  font-family: inherit;
+}
+
+#player-setup {
+  margin: 20px 0;
+}
+
+#host-controls {
+  margin: 10px 0;
+  padding: 10px;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  background: #f9f9f9;
+}
+
+#quit-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.6);
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+#quit-modal .qm-card {
+  background: #fff;
+  padding: 16px 18px;
+  border-radius: 10px;
+  width: min(92vw, 360px);
+  box-shadow: 0 8px 28px rgba(0,0,0,.25);
+  text-align: left;
+}
+
+#quit-modal .qm-card h3 {
+  margin: 0 0 6px;
+  color: #333;
+}
+
+#quit-modal .qm-card p {
+  margin: 0 0 12px;
+  color: #666;
+}
+
+.qm-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.qm-actions button {
+  padding: 8px 12px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+  background: #f5f5f5;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.qm-actions .danger {
+  background: #f04747;
+  border-color: #f04747;
+  color: #fff;
+}
+
+.qm-actions .danger:hover {
+  background: #e03838;
+}уд
+
+#player-setup {
+  margin: 20px 0;
+}
+
+#host-controls {
+  margin: 10px 0;
+  padding: 10px;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  background: #f9f9f9;
+}
