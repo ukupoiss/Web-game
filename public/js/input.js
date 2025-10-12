@@ -1,10 +1,18 @@
 import { state } from "./state.js";
 import { KEYS } from "./constants.js";
-import { emitMove, emitPause } from "./net.js";
+import { emitMove, emitPause, emitDash } from "./net.js";
 import { openQuitModal } from "./ui.js";
+
+// Track last direction for dash
+let lastDirection = null;
+let dashCooldownRemaining = 0;
+const DASH_COOLDOWN = 3000; // 3 seconds
 
 export function bindInput() {
   document.addEventListener("keydown", handleKeyDown);
+  
+  // Start dash cooldown updater
+  setInterval(updateDashCooldown, 100);
 }
 
 function handleKeyDown(e) {
@@ -33,6 +41,26 @@ function handleKeyDown(e) {
     return;
   }
 
+  // Handle dash with Space bar
+  if (key === " " || key === "space") {
+    e.preventDefault();
+    
+    if (dashCooldownRemaining <= 0 && lastDirection) {
+      // Trigger dash in last movement direction
+      emitDash(lastDirection);
+      dashCooldownRemaining = DASH_COOLDOWN;
+      
+      // Update UI
+      updateDashUI();
+      
+      // Play dash sound if available
+      if (window.audioManager) {
+        window.audioManager.play('dash');
+      }
+    }
+    return;
+  }
+
   //movement
   let direction = null;
   if (KEYS.MOVE.LEFT.includes(key)) direction = "left";
@@ -42,36 +70,17 @@ function handleKeyDown(e) {
 
   if (direction) {
     e.preventDefault(); //do not scroll page
+    
+    // Store last direction for dash
+    lastDirection = direction;
 
     //check if current player has confusion effect
     const currentPlayer = state.players && state.players[state.myId];
-
-    //debug info about player state
-    if (currentPlayer) {
-      console.log(`Player state:`, {
-        id: state.myId,
-        confusedUntil: currentPlayer.confusedUntil,
-        now: Date.now(),
-        isConfused:
-          currentPlayer.confusedUntil &&
-          Date.now() < currentPlayer.confusedUntil,
-      });
-    } else {
-      console.log("Current player not found in state.players", {
-        myId: state.myId,
-        players: state.players,
-      });
-    }
 
     const isConfused =
       currentPlayer &&
       currentPlayer.confusedUntil &&
       Date.now() < currentPlayer.confusedUntil;
-
-    //debug info
-    if (isConfused) {
-      console.log(`CONFUSION ACTIVE! Original: ${direction}`);
-    }
 
     //if player is confused, reverse controls
     if (isConfused) {
@@ -95,4 +104,36 @@ function handleKeyDown(e) {
 
     emitMove(direction);
   }
+}
+
+function updateDashCooldown() {
+  if (dashCooldownRemaining > 0) {
+    dashCooldownRemaining = Math.max(0, dashCooldownRemaining - 100);
+    updateDashUI();
+  }
+}
+
+function updateDashUI() {
+  const dashIndicator = document.getElementById('dash-cooldown');
+  if (!dashIndicator) return;
+  
+  if (dashCooldownRemaining <= 0) {
+    dashIndicator.classList.add('ready');
+    dashIndicator.innerHTML = '⚡';
+    dashIndicator.title = 'Dash Ready! (Space)';
+  } else {
+    dashIndicator.classList.remove('ready');
+    const seconds = Math.ceil(dashCooldownRemaining / 1000);
+    dashIndicator.innerHTML = `<div class="cooldown-text">${seconds}s</div>`;
+    dashIndicator.title = `Dash cooldown: ${seconds}s`;
+  }
+}
+
+export function getDashCooldown() {
+  return dashCooldownRemaining;
+}
+
+export function resetDashCooldown() {
+  dashCooldownRemaining = 0;
+  updateDashUI();
 }

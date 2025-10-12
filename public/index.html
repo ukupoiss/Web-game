@@ -17,7 +17,7 @@
   <h1>Resource Collector</h1>
   <div id="status-indicator" title="Disconnected"></div>
 
-  <!-- 🛋️ Лобби -->
+  <!-- Lobby -->
   <div id="lobby">
     <div class="lobby-header">
       <h2 class="game-title">🎮 Game Lobby</h2>
@@ -27,18 +27,18 @@
       </div>
     </div>
     
-    <!-- Контейнер для карточек игроков -->
+    <!-- Player cards container -->
     <div class="players-section">
       <div class="section-header">
         <h3>👥 Players</h3>
         <span class="player-count">0/4</span>
       </div>
       <div id="players-grid" class="players-grid">
-        <!-- Карточки игроков будут добавляться динамически -->
+        <!-- Player cards will be dynamically added here -->
       </div>
     </div>
 
-    <!-- Панель настроек хоста -->
+    <!-- Host controls panel -->
     <div id="host-controls" style="display:none;">
       <label>⏱️ Round time:</label>
       <div class="time-controls">
@@ -71,7 +71,7 @@
     <button id="start-game-btn" style="display:none;">Start Game</button>
   </div>
 
-  <!-- 🎮 Игровое поле -->
+  <!-- 🎮 Game board -->
   <div id="game-container">
     <button id="quit-btn" title="End game for everyone">Quit Game</button>
     <div id="timer">Time: 60</div>
@@ -79,7 +79,7 @@
     <div id="game-board"></div>
   </div>
 
-  <!-- ⏸ Оверлей паузы -->
+  <!-- ⏸ Pause overlay -->
   <div id="pause-overlay">
     <div class="pause-card">
       <h2>Pause</h2>
@@ -131,6 +131,10 @@
             <div class="control-item">
               <kbd>D</kbd> <kbd>→</kbd>
               <span>Move Right</span>
+            </div>
+            <div class="control-item">
+              <kbd>SPACE</kbd> <span style="color: #FFD700;">⚡</span>
+              <span>Dash (3 tiles)</span>
             </div>
             <div class="control-item">
               <kbd>P</kbd>
@@ -435,8 +439,46 @@
     </div>
   </div>
 
-  <!-- Подключение скриптов -->
+  <!-- Manual HUD Elements (OPTIONAL - render.js creates these automatically) -->
+<div id="dash-cooldown" class="dash-cooldown ready" title="Dash Ready! (Space)">
+  ⚡
+</div>
+
+<div class="hud-combo" style="display: none;">
+  0x COMBO! 🔥
+</div>
+<!-- filepath: c:\Users\ukuka\OneDrive\Töölaud\Kool\web-game\public\index.html -->
+
+  <!-- Scripts -->
   <script src="/socket.io/socket.io.js"></script>
   <script type="module" src="js/main.js"></script>
+
+  <style id="explosion-styles">
+  @keyframes explosionEffect {
+    0% {
+      transform: scale(0.5);
+      opacity: 1;
+    }
+    50% {
+      transform: scale(2);
+      opacity: 0.8;
+    }
+    100% {
+      transform: scale(3);
+      opacity: 0;
+    }
+  }
+</style>
+
+<!-- Instructions for Players -->
+<div id="game-instructions" style="display: block;">
+  <div style="position: fixed; bottom: 20px; left: 20px; background: rgba(0,0,0,0.8); color: white; padding: 15px; border-radius: 10px; font-size: 14px; z-index: 1000;">
+    <strong>Controls:</strong><br>
+    WASD / Arrow Keys - Move<br>
+    SPACE - Dash (⚡ 3 tiles)<br>
+    P - Pause<br>
+    ESC - Quit
+  </div>
+</div>
 </body>
 </html>

@@ -6,13 +6,15 @@ import { audioManager } from "./audio.js";
 let pending = { players: null, resources: null };
 let scheduled = false;
 
-const prevPlayerIndex = new Map(); //id -> cell index (y*20 + x)
-const resourceSet = new Set(); //"x,y" for fast comparison
+const prevPlayerIndex = new Map();
+const resourceSet = new Set();
 
 let board = null;
 let scoreboard = null;
-let lastResourceCount = 0; //for tracking collected resources
-let effectUpdateInterval = null; //interval for updating effects
+let effectUpdateInterval = null;
+let comboDisplay = null;
+let dashCooldownDisplay = null;
+let comboHudDisplay = null;
 
 export function initBoard() {
   board = document.getElementById("game-board");
@@ -26,20 +28,35 @@ export function initBoard() {
     board.appendChild(cell);
   }
 
+  // Create HUD elements
+  createHUDElements();
+
   //start periodic effect updates
   startEffectUpdates();
 }
 
-//function to start auto effect updates
+function createHUDElements() {
+  // Create dash cooldown indicator
+  dashCooldownDisplay = document.createElement('div');
+  dashCooldownDisplay.id = 'dash-cooldown';
+  dashCooldownDisplay.className = 'dash-cooldown ready';
+  dashCooldownDisplay.innerHTML = '⚡';
+  dashCooldownDisplay.title = 'Dash Ready! (Space)';
+  document.body.appendChild(dashCooldownDisplay);
+
+  // Create combo HUD display (hidden initially)
+  comboHudDisplay = document.createElement('div');
+  comboHudDisplay.className = 'hud-combo';
+  comboHudDisplay.style.display = 'none';
+  document.body.appendChild(comboHudDisplay);
+}
+
 function startEffectUpdates() {
-  //clear previous interval if exists
   if (effectUpdateInterval) {
     clearInterval(effectUpdateInterval);
   }
 
-  //update every second
   effectUpdateInterval = setInterval(() => {
-    //check if there are players with active effects
     const players = state.players || {};
     const hasActiveEffects = Object.values(players).some(
       (player) =>
@@ -48,15 +65,19 @@ function startEffectUpdates() {
         (player.frozenUntil && Date.now() < player.frozenUntil) ||
         (player.confusedUntil && Date.now() < player.confusedUntil) ||
         (player.poisonedUntil && Date.now() < player.poisonedUntil) ||
-        (player.ghostModeUntil && Date.now() < player.ghostModeUntil)
+        (player.ghostModeUntil && Date.now() < player.ghostModeUntil) ||
+        (player.shieldUntil && Date.now() < player.shieldUntil) ||
+        (player.speedBoostUntil && Date.now() < player.speedBoostUntil)
     );
 
-    //if there are active effects, update display
     if (hasActiveEffects) {
       pending.players = players;
       scheduleRender();
     }
-  }, 1000); //update every second
+    
+    // Update combo HUD for current player
+    updateComboHUD();
+  }, 1000);
 }
 
 export function scheduleRender() {
@@ -68,7 +89,6 @@ export function scheduleRender() {
   });
 }
 
-//function to get active player effects
 function getPlayerEffects(player) {
   const effects = [];
   const now = Date.now();
@@ -80,9 +100,6 @@ function getPlayerEffects(player) {
       icon: "✨",
       text: "2x",
       tooltip: `Double points for ${remaining}s`,
-      color: "#333",
-      background: "linear-gradient(45deg, #FFE55C, #FFD700)",
-      border: "#FFD700",
     });
   }
 
@@ -93,9 +110,26 @@ function getPlayerEffects(player) {
       icon: "🧲",
       text: "MAG",
       tooltip: `Magnet effect for ${remaining}s`,
-      color: "white",
-      background: "linear-gradient(45deg, #FF4444, #CC3333)",
-      border: "#FF4444",
+    });
+  }
+
+  if (player.shieldUntil && now < player.shieldUntil) {
+    const remaining = Math.ceil((player.shieldUntil - now) / 1000);
+    effects.push({
+      class: "shield-effect",
+      icon: "🛡️",
+      text: "SHIELD",
+      tooltip: `Shield active for ${remaining}s`,
+    });
+  }
+
+  if (player.speedBoostUntil && now < player.speedBoostUntil) {
+    const remaining = Math.ceil((player.speedBoostUntil - now) / 1000);
+    effects.push({
+      class: "speed-boost-effect",
+      icon: "⚡",
+      text: "SPEED",
+      tooltip: `Speed boost for ${remaining}s`,
     });
   }
 
@@ -106,9 +140,6 @@ function getPlayerEffects(player) {
       icon: "🧊",
       text: "FRZ",
       tooltip: `Frozen for ${remaining}s`,
-      color: "white",
-      background: "linear-gradient(45deg, #00BFFF, #0099CC)",
-      border: "#00BFFF",
     });
   }
 
@@ -119,9 +150,6 @@ function getPlayerEffects(player) {
       icon: "😵",
       text: "CNF",
       tooltip: `Confused controls for ${remaining}s`,
-      color: "white",
-      background: "linear-gradient(45deg, #FF69B4, #CC1493)",
-      border: "#FF69B4",
     });
   }
 
@@ -132,9 +160,6 @@ function getPlayerEffects(player) {
       icon: "☣️",
       text: "PSN",
       tooltip: `Poisoned for ${remaining}s (-1 HP/2s)`,
-      color: "white",
-      background: "linear-gradient(45deg, #32CD32, #228B22)",
-      border: "#32CD32",
     });
   }
 
@@ -144,10 +169,7 @@ function getPlayerEffects(player) {
       class: "ghost-mode-effect",
       icon: "👻",
       text: "GHOST",
-      tooltip: `Ghost Mode for ${remaining}s (Other players invisible)`,
-      color: "white",
-      background: "linear-gradient(45deg, #9966CC, #6633AA)",
-      border: "#9966CC",
+      tooltip: `Ghost Mode for ${remaining}s`,
     });
   }
 
@@ -155,20 +177,16 @@ function getPlayerEffects(player) {
 }
 
 function renderFrame() {
-  //players: only position diff
   if (pending.players) {
     //remove previous positions
     for (const [id, oldIdx] of prevPlayerIndex) {
       const oldCell = board.children[oldIdx];
       if (oldCell) {
         oldCell.classList.remove("player");
-        oldCell.classList.remove("double-points"); //remove double points effect
-        oldCell.classList.remove("magnet-effect"); //remove magnet effect
-        oldCell.classList.remove("frozen-effect"); //remove frozen effect
-        oldCell.classList.remove("confused-effect"); //remove confused effect
-        oldCell.classList.remove("poisoned-effect"); //remove poisoned effect
-        oldCell.classList.remove("ghost-mode-effect"); //remove ghost mode effect
-        //do not clear backgroundColor if there is a resource on this cell
+        // Remove all effect classes
+        oldCell.classList.remove("double-points", "magnet-effect", "frozen-effect", 
+          "confused-effect", "poisoned-effect", "ghost-mode-effect", "shield-effect", "speed-boost-effect");
+        
         if (!oldCell.classList.contains("resource")) {
           oldCell.style.backgroundColor = "";
         }
@@ -182,10 +200,10 @@ function renderFrame() {
       const idx = p.y * GRID.COLS + p.x;
       const cell = board.children[idx];
       if (cell) {
-        //check Ghost Mode - if someone else activated Ghost Mode, I don't see MYSELF
+        //check Ghost Mode visibility
         const playersWithGhostMode = Object.values(pending.players).filter(
           (player) =>
-            player.id !== state.myId && // не я
+            player.id !== state.myId &&
             player.ghostModeUntil &&
             Date.now() < player.ghostModeUntil
         );
@@ -193,116 +211,44 @@ function renderFrame() {
         const shouldHideMyself =
           playersWithGhostMode.length > 0 && p.id === state.myId;
 
-        //if another player activated Ghost Mode and this is my character - hide me
         if (shouldHideMyself) {
-          //do not add player class and do not show my player
           prevPlayerIndex.set(p.id, idx);
           return;
         }
 
         cell.classList.add("player");
 
-        //check active effects
+        //apply all active effects
         const effects = getPlayerEffects(p);
-        const hasDoublePoints = effects.some(
-          (effect) => effect.class === "double-points"
-        );
-        const hasMagnet = effects.some(
-          (effect) => effect.class === "magnet-effect"
-        );
-        const isFrozen = effects.some(
-          (effect) => effect.class === "frozen-effect"
-        );
-        const isConfused = effects.some(
-          (effect) => effect.class === "confused-effect"
-        );
-        const isPoisoned = effects.some(
-          (effect) => effect.class === "poisoned-effect"
-        );
-        const hasGhostMode = effects.some(
-          (effect) => effect.class === "ghost-mode-effect"
-        );
-        if (hasDoublePoints) {
-          cell.classList.add("double-points");
-        } else {
-          cell.classList.remove("double-points");
-        }
-
-        if (hasMagnet) {
-          cell.classList.add("magnet-effect");
-        } else {
-          cell.classList.remove("magnet-effect");
-        }
-
-        if (isFrozen) {
-          cell.classList.add("frozen-effect");
-        } else {
-          cell.classList.remove("frozen-effect");
-        }
-
-        if (isConfused) {
-          cell.classList.add("confused-effect");
-        } else {
-          cell.classList.remove("confused-effect");
-        }
-
-        if (isPoisoned) {
-          cell.classList.add("poisoned-effect");
-        } else {
-          cell.classList.remove("poisoned-effect");
-        }
-
-        if (hasGhostMode) {
-          cell.classList.add("ghost-mode-effect");
-        } else {
-          cell.classList.remove("ghost-mode-effect");
-        }
+        effects.forEach(effect => {
+          cell.classList.add(effect.class);
+        });
 
         cell.style.backgroundColor = p.color;
-        //if there is a resource on the cell, show info about both player and resource
+        
+        const effectTexts = effects.map(e => e.text).join(", ");
+        const effectText = effectTexts ? ` [${effectTexts}]` : "";
+        
         if (cell.classList.contains("resource")) {
-          const effectTexts = [];
-          if (hasDoublePoints) effectTexts.push("2x очков");
-          if (hasMagnet) effectTexts.push("магнит");
-          if (isFrozen) effectTexts.push("заморожен");
-          if (isConfused) effectTexts.push("запутан");
-          if (isPoisoned) effectTexts.push("отравлен");
-          if (hasGhostMode) effectTexts.push("призрачный режим");
-          const effectText = effectTexts.length
-            ? ` [${effectTexts.join(", ")}!]`
-            : "";
-          cell.title = `${p.name}${effectText} (на ресурсе: ${
-            cell.title.split(" (+")[0]
-          })`;
+          cell.title = `${p.name}${effectText} (on resource)`;
         } else {
-          const effectTexts = [];
-          if (hasDoublePoints) effectTexts.push("2x очков");
-          if (hasMagnet) effectTexts.push("магнит");
-          if (isFrozen) effectTexts.push("заморожен");
-          if (isConfused) effectTexts.push("запутан");
-          if (isPoisoned) effectTexts.push("отравлен");
-          if (hasGhostMode) effectTexts.push("призрачный режим");
-          const effectText = effectTexts.length
-            ? ` [${effectTexts.join(", ")}!]`
-            : "";
           cell.title = p.name + effectText;
         }
+        
         prevPlayerIndex.set(p.id, idx);
       }
     });
 
+    //update scoreboard
     scoreboard.innerHTML =
       "<div style='font-size:18px;font-weight:bold;color:white;text-align:center;margin-bottom:12px;text-shadow: 0 2px 4px rgba(0,0,0,0.5);border-bottom:2px solid rgba(255,255,255,0.3);padding-bottom:8px;'>🏆 Scores</div>" +
       Object.values(pending.players)
         .map((p) => {
-          //get all active player effects
           const effects = getPlayerEffects(p);
-
-          //create string with effects
           const effectsText = effects
             .map(
               (effect) =>
-                ` <span class="effect-icon" style="color:${effect.color};background:${effect.background};border:1px solid ${effect.border};" title="${effect.tooltip}">${effect.icon} ${effect.text}</span>`
+                ` <span class="effect-icon" style="padding:4px 8px;border-radius:12px;font-size:14px;font-weight:bold;" title="${effect.tooltip}">${effect.icon} ${effect.text}</span>`
             )
             .join("");
 
@@ -313,18 +259,15 @@ function renderFrame() {
           </div>
         `;
         })
-        .join(""); //removed <br> since now using divs
+        .join("");
 
-    pending.players = null; //rendered — reset
+    pending.players = null;
   }
 
-  //resources: diff by set
   if (pending.resources) {
-    //update resource counter
-    lastResourceCount = pending.resources.length;
-
-    //remove missing
     const nextSet = new Set(pending.resources.map((r) => `${r.x},${r.y}`));
+    
+    //remove missing resources
     if (resourceSet.size) {
       for (const key of resourceSet) {
         if (!nextSet.has(key)) {
@@ -332,18 +275,12 @@ function renderFrame() {
           const idx = y * GRID.COLS + x;
           const cell = board.children[idx];
           if (cell) {
-            cell.classList.remove("resource");
-            cell.classList.remove("being-attracted"); // Убираем эффект притяжения
-            cell.classList.remove("bomb-resource"); // Убираем класс бомбы
+            cell.classList.remove("resource", "bomb-resource", "spawning");
             cell.textContent = "";
-
-            //clear all styles that may remain from resources
             cell.style.border = "";
             cell.style.boxShadow = "";
 
-            //if there is a player on the cell, restore their color and title
             if (cell.classList.contains("player")) {
-              //find player on this position from current state
               const currentPlayers = state.players || {};
               const playerOnCell = Object.values(currentPlayers).find(
                 (p) => p.x === x && p.y === y
@@ -353,7 +290,6 @@ function renderFrame() {
                 cell.title = playerOnCell.name;
               }
             } else {
-              //if no player, clear completely
               cell.style.backgroundColor = "";
               cell.title = "";
             }
@@ -362,61 +298,263 @@ function renderFrame() {
       }
     }
 
-    //add new
+    //add new resources with spawn animation
     for (const resource of pending.resources) {
       const key = `${resource.x},${resource.y}`;
       if (!resourceSet.has(key)) {
         const idx = resource.y * GRID.COLS + resource.x;
         const cell = board.children[idx];
         if (cell) {
-          cell.classList.add("resource");
+          cell.classList.add("resource", "spawning");
+          
+          // Remove spawning class after animation
+          setTimeout(() => cell.classList.remove("spawning"), 500);
 
-          //special handling for bombs - do not set background
           if (resource.type === "timeBomb") {
-            cell.style.backgroundColor = ""; //transparent background for bomb
-            cell.classList.add("bomb-resource"); //special class for bombs
-            cell.title = `💣 Time Bomb (+${
-              resource.points || 4
-            } points for deactivation! RISK: -3 points on explosion)`;
-            cell.textContent = resource.symbol || "💣"; //bomb symbol
-          } else if (resource.type === "freezeTrap") {
-            cell.textContent = ""; //remove any symbol
-            cell.title = ""; //remove tooltip
-            cell.style.backgroundColor = "transparent"; //transparent background
-            cell.style.border = "none"; //no border
-            cell.style.boxShadow = "none"; //no glow
-          } else if (resource.type === "poisonTrap") {
-            //make poison trap invisible
-            cell.textContent = ""; //remove any symbol
-            cell.title = ""; //remove tooltip
-            cell.style.backgroundColor = "transparent"; //transparent background
-            cell.style.border = "none"; //no border
-            cell.style.boxShadow = "none"; //no glow
-          } else if (resource.type === "confusionTrap") {
-            //make confusion trap invisible
-            cell.textContent = ""; //remove any symbol
-            cell.title = ""; //remove tooltip
-            cell.style.backgroundColor = "transparent"; //transparent background
-            cell.style.border = "none"; //no border
-            cell.style.boxShadow = "none"; //no glow
+            cell.style.backgroundColor = "";
+            cell.classList.add("bomb-resource");
+            cell.title = `💣 Time Bomb (+${resource.points || 4} points for deactivation!)`;
+            cell.textContent = resource.symbol || "💣";
+          } else if (["freezeTrap", "poisonTrap", "confusionTrap"].includes(resource.type)) {
+            cell.textContent = "";
+            cell.title = "";
+            cell.style.backgroundColor = "transparent";
+            cell.style.border = "none";
+            cell.style.boxShadow = "none";
+          } else if (resource.effect === "multiplierZone") {
+            cell.classList.add("multiplier-zone");
+            cell.style.backgroundColor = "transparent";
+            cell.textContent = resource.symbol || "⭐";
+            cell.title = `⭐ Multiplier Zone (1.5x points!)`;
           } else {
-            cell.classList.remove("bomb-resource"); //remove bomb class
+            cell.classList.remove("bomb-resource");
             cell.style.backgroundColor = resource.color || "#FFD700";
-            cell.title = `${resource.type || "Resource"} (+${
-              resource.points || 1
-            } points)`;
-            cell.textContent = resource.symbol || "●"; //add symbol for regular resources
+            cell.title = `${resource.type || "Resource"} (+${resource.points || 1} points)`;
+            cell.textContent = resource.symbol || "●";
           }
         }
       }
     }
+    
     resourceSet.clear();
     pending.resources.forEach((r) => resourceSet.add(`${r.x},${r.y}`));
     pending.resources = null;
   }
 }
 
-//api for updating
+// === VISUAL EFFECTS FUNCTIONS ===
+
+export function showComboDisplay(comboCount) {
+  if (comboCount < 2) return;
+  
+  // Remove existing combo display if present
+  const existing = document.querySelector('.combo-display');
+  if (existing) existing.remove();
+  
+  // Create combo display
+  comboDisplay = document.createElement('div');
+  comboDisplay.className = 'combo-display';
+  
+  let comboClass = '';
+  let comboText = '';
+  
+  if (comboCount === 2) {
+    comboClass = 'combo-x2';
+    comboText = 'COMBO x2! 🔥';
+  } else if (comboCount === 3) {
+    comboClass = 'combo-x3';
+    comboText = 'COMBO x3! 🔥🔥';
+  } else if (comboCount === 4) {
+    comboClass = 'combo-x4';
+    comboText = 'COMBO x4! 🔥🔥🔥';
+  } else {
+    comboClass = 'combo-x5';
+    comboText = `MEGA COMBO x${comboCount}! 🔥🔥🔥🔥`;
+  }
+  
+  comboDisplay.classList.add(comboClass);
+  comboDisplay.textContent = comboText;
+  document.body.appendChild(comboDisplay);
+  
+  // Remove after 2 seconds
+  setTimeout(() => {
+    if (comboDisplay && comboDisplay.parentNode) {
+      comboDisplay.remove();
+    }
+  }, 2000);
+}
+
+function updateComboHUD() {
+  const myPlayer = state.players && state.players[state.myId];
+  
+  if (!comboHudDisplay) return;
+  
+  if (myPlayer && myPlayer.currentCombo > 1) {
+    comboHudDisplay.style.display = 'block';
+    comboHudDisplay.textContent = `${myPlayer.currentCombo}x COMBO! 🔥`;
+  } else {
+    comboHudDisplay.style.display = 'none';
+  }
+}
+
+export function showDashEffect(data) {
+  const { playerId, path, direction } = data;
+  
+  // Create trail effects along the dash path
+  path.forEach((pos, index) => {
+    setTimeout(() => {
+      const idx = pos.y * GRID.COLS + pos.x;
+      const cell = board.children[idx];
+      if (cell) {
+        const trail = document.createElement('div');
+        trail.className = 'dash-trail';
+        
+        const player = state.players[playerId];
+        if (player) {
+          trail.style.backgroundColor = player.color;
+          trail.style.opacity = '0.6';
+        }
+        
+        const rect = cell.getBoundingClientRect();
+        const boardRect = board.getBoundingClientRect();
+        
+        trail.style.position = 'absolute';
+        trail.style.left = (rect.left - boardRect.left) + 'px';
+        trail.style.top = (rect.top - boardRect.top) + 'px';
+        trail.style.width = '30px';
+        trail.style.height = '30px';
+        trail.style.borderRadius = '50%';
+        trail.style.pointerEvents = 'none';
+        trail.style.zIndex = '1';
+        
+        board.appendChild(trail);
+        
+        // Remove trail after animation
+        setTimeout(() => {
+          if (trail.parentNode) {
+            trail.parentNode.removeChild(trail);
+          }
+        }, 400);
+      }
+    }, index * 50); // Stagger the trail
+  });
+}
+
+export function showStealEffect(data) {
+  const { thiefId, victimId, points } = data;
+  
+  const victim = state.players[victimId];
+  if (!victim) return;
+  
+  const idx = victim.y * GRID.COLS + victim.x;
+  const cell = board.children[idx];
+  if (!cell) return;
+  
+  const rect = cell.getBoundingClientRect();
+  const boardRect = board.getBoundingClientRect();
+  
+  const stealIndicator = document.createElement('div');
+  stealIndicator.className = 'steal-indicator';
+  stealIndicator.textContent = `-${points} 💸`;
+  stealIndicator.style.left = (rect.left - boardRect.left + 15) + 'px';
+  stealIndicator.style.top = (rect.top - boardRect.top) + 'px';
+  
+  board.appendChild(stealIndicator);
+  
+  setTimeout(() => {
+    if (stealIndicator.parentNode) {
+      stealIndicator.parentNode.removeChild(stealIndicator);
+    }
+  }, 1000);
+}
+
+export function showBombExplosion(x, y) {
+  const idx = y * GRID.COLS + x;
+  const cell = board.children[idx];
+  if (!cell) return;
+  
+  // Screen shake effect
+  board.classList.add('screen-shake');
+  setTimeout(() => board.classList.remove('screen-shake'), 500);
+  
+  const rect = cell.getBoundingClientRect();
+  const boardRect = board.getBoundingClientRect();
+  
+  // Create explosion emoji
+  const explosion = document.createElement("div");
+  explosion.innerHTML = "💥";
+  explosion.style.cssText = `
+    position: absolute;
+    font-size: 40px;
+    z-index: 1000;
+    pointer-events: none;
+    animation: explosionEffect 1s ease-out forwards;
+  `;
+
+  explosion.style.left = (rect.left - boardRect.left + rect.width / 2 - 20) + "px";
+  explosion.style.top = (rect.top - boardRect.top + rect.height / 2 - 20) + "px";
+
+  board.appendChild(explosion);
+
+  // Create expanding wave
+  const wave = document.createElement('div');
+  wave.className = 'explosion-wave';
+  wave.style.left = (rect.left - boardRect.left + rect.width / 2 - 15) + 'px';
+  wave.style.top = (rect.top - boardRect.top + rect.height / 2 - 15) + 'px';
+  
+  board.appendChild(wave);
+
+  setTimeout(() => {
+    if (explosion.parentNode) explosion.parentNode.removeChild(explosion);
+    if (wave.parentNode) wave.parentNode.removeChild(wave);
+  }, 1000);
+}
+
+export function showParticleEffect(x, y, symbol, color) {
+  const idx = y * GRID.COLS + x;
+  const cell = board.children[idx];
+  if (!cell) return;
+  
+  const rect = cell.getBoundingClientRect();
+  const boardRect = board.getBoundingClientRect();
+  
+  // Create multiple particles
+  for (let i = 0; i < 5; i++) {
+    setTimeout(() => {
+      const particle = document.createElement('div');
+      particle.className = 'particle';
+      particle.textContent = symbol;
+      particle.style.color = color;
+      
+      const angle = (Math.PI * 2 * i) / 5;
+      const distance = 40;
+      const tx = Math.cos(angle) * distance;
+      const ty = Math.sin(angle) * distance;
+      
+      particle.style.setProperty('--tx', `${tx}px`);
+      particle.style.setProperty('--ty', `${ty}px`);
+      
+      particle.style.left = (rect.left - boardRect.left + 15) + 'px';
+      particle.style.top = (rect.top - boardRect.top + 15) + 'px';
+      
+      board.appendChild(particle);
+      
+      setTimeout(() => {
+        if (particle.parentNode) {
+          particle.parentNode.removeChild(particle);
+        }
+      }, 1000);
+    }, i * 30);
+  }
+}
+
+export function cleanup() {
+  if (effectUpdateInterval) {
+    clearInterval(effectUpdateInterval);
+    effectUpdateInterval = null;
+  }
+}
+
 export function updatePlayers(players) {
   pending.players = players;
   scheduleRender();
@@ -426,72 +564,4 @@ export function updateResources(resources) {
   if (state.paused) return;
   pending.resources = resources;
   scheduleRender();
-}
-
-//function to clear intervals (called on game exit)
-export function cleanup() {
-  if (effectUpdateInterval) {
-    clearInterval(effectUpdateInterval);
-    effectUpdateInterval = null;
-  }
-}
-
-//function to show bomb explosion effect
-export function showBombExplosion(x, y) {
-  const idx = y * GRID.COLS + x;
-  const cell = board.children[idx];
-  if (cell) {
-    //create explosion effect
-    const explosion = document.createElement("div");
-    explosion.innerHTML = "💥";
-    explosion.style.cssText = `
-      position: absolute;
-      font-size: 40px;
-      z-index: 1000;
-      pointer-events: none;
-      animation: explosionEffect 1s ease-out forwards;
-    `;
-
-    //add styles for explosion animation if not present
-    if (!document.querySelector("#explosion-styles")) {
-      const styles = document.createElement("style");
-      styles.id = "explosion-styles";
-      styles.textContent = `
-        @keyframes explosionEffect {
-          0% {
-            transform: scale(0.5);
-            opacity: 1;
-          }
-          50% {
-            transform: scale(2);
-            opacity: 0.8;
-          }
-          100% {
-            transform: scale(3);
-            opacity: 0;
-          }
-        }
-      `;
-      document.head.appendChild(styles);
-    }
-
-    //position explosion at cell center
-    const cellRect = cell.getBoundingClientRect();
-    const gameBoard = document.getElementById("game-board");
-    const boardRect = gameBoard.getBoundingClientRect();
-
-    explosion.style.left =
-      cellRect.left - boardRect.left + cellRect.width / 2 - 20 + "px";
-    explosion.style.top =
-      cellRect.top - boardRect.top + cellRect.height / 2 - 20 + "px";
-
-    gameBoard.appendChild(explosion);
-
-    //remove effect after 1 second
-    setTimeout(() => {
-      if (explosion.parentNode) {
-        explosion.parentNode.removeChild(explosion);
-      }
-    }, 1000);
-  }
 }

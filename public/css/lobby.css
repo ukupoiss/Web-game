@@ -1,4 +1,4 @@
-/* ===== ЗАГОЛОВОК ИГРЫ ===== */
+
 h1 {
   text-align: center;
   margin: 10px 0;
@@ -444,7 +444,7 @@ h2 {
   transform: none;
 }
 
-/* ===== АНИМАЦИИ ===== */
+/* ===== ANIMATIONS ===== */
 .host-controls {
   display: none;
 }
@@ -465,7 +465,7 @@ h2 {
   }
 }
 
-/* ===== СЕКЦИЯ НАСТРОЙКИ ИГРОКА ===== */
+/* ===== PLAYER SETTINGS SECTION ===== */
 #player-setup {
   background: rgba(255, 255, 255, 0.1);
   backdrop-filter: blur(10px);
@@ -524,7 +524,7 @@ h2 {
   flex-shrink: 0;
 }
 
-/* Белый цвет для лейбла поля имени */
+/* White color for the name field label */
 label[for="name-input"] {
   color: white !important;
 }
@@ -613,7 +613,7 @@ label[for="name-input"] {
   transform: none;
 }
 
-/* ===== АДАПТИВНОСТЬ ===== */
+/* ===== ADAPTIVITY ===== */
 @media (max-width: 768px) {
   .lobby-header {
     flex-direction: column;
@@ -648,7 +648,7 @@ label[for="name-input"] {
   }
 }
 
-/* ===== МОДАЛКА НАСТРОЕК ЗВУКА ===== */
+/* ===== SOUND SETTINGS MODAL ===== */
 #settings-modal {
   display: none;
   position: fixed;
@@ -702,7 +702,7 @@ label[for="name-input"] {
   max-height: 400px;
 }
 
-/* ===== КОНТРОЛЫ АУДИО ===== */
+/* ===== AUDIO CONTROLS ===== */
 .audio-controls {
   display: flex;
   flex-direction: column;
@@ -736,7 +736,7 @@ label[for="name-input"] {
   font-size: 0.95rem;
 }
 
-/* ===== ПЕРЕКЛЮЧАТЕЛЬ ===== */
+/* ===== TOGGLE ===== */
 .toggle-container {
   display: flex;
   align-items: center;
@@ -788,7 +788,7 @@ label[for="name-input"] {
   transform: translateX(24px);
 }
 
-/* ===== СЛАЙДЕР ГРОМКОСТИ ===== */
+/* ===== VOLUME SLIDER ===== */
 .volume-display {
   display: flex;
   justify-content: space-between;
@@ -838,7 +838,7 @@ label[for="name-input"] {
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
 }
 
-/* ===== ТЕСТИРОВАНИЕ ЗВУКА ===== */
+/* ===== SOUND TESTING ===== */
 .test-sound-section {
   text-align: center;
   padding: 20px;

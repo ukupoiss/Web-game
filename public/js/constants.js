@@ -29,3 +29,8 @@ export const AUDIO_SETTINGS = {
   DEFAULT_ENABLED: true,
   STORAGE_KEY: 'audio-settings'
 };
+
+export const DASH_SETTINGS = {
+  COOLDOWN: 3000, // 3 seconds
+  DISTANCE: 3 // tiles
+};

@@ -1,5 +1,5 @@
 import { state, setMyId, setConnected, setPaused, setPlayers, setResources } from './state.js';
-import { updatePlayers, updateResources, showBombExplosion } from './render.js';
+import { updatePlayers, updateResources, showBombExplosion, showDashEffect, showStealEffect, showComboDisplay } from './render.js';
 import { updateLobby, updateTimer, showGameEnded, showGameQuit, showPauseOverlay, playEndSound, playStartSound } from './ui.js';
 import { audioManager } from './audio.js';
 
@@ -48,6 +48,12 @@ export function connect() {
   socket.on('updatePlayers', (players) => {
     setPlayers(players);
     updatePlayers(players);
+    
+    // Check for combos and update display
+    const myPlayer = players[state.myId];
+    if (myPlayer && myPlayer.currentCombo > 1) {
+      showComboDisplay(myPlayer.currentCombo);
+    }
   });
 
   socket.on('updateResources', (resources) => {
@@ -61,6 +67,19 @@ export function connect() {
 
   socket.on('bombExplosion', (data) => {
     showBombExplosion(data.x, data.y);
+    audioManager.play('explosion');
+  });
+
+  // NEW: Handle dash visual effect
+  socket.on('playerDash', (data) => {
+    showDashEffect(data);
+    audioManager.play('dash');
+  });
+
+  // NEW: Handle steal effect
+  socket.on('playerSteal', (data) => {
+    showStealEffect(data);
+    audioManager.play('steal');
   });
 
   socket.on('updateTimer', (time) => {
@@ -68,7 +87,7 @@ export function connect() {
   });
 
   socket.on('gameEnded', (data) => {
-    playEndSound()
+    playEndSound();
     showGameEnded(data);
   });
 
@@ -81,9 +100,9 @@ export function connect() {
     showPauseOverlay(data);
   });
 
-    socket.on('alert', (err) => {
+  socket.on('alert', (err) => {
     alert(err.message);
-    })
+  });
 }
 
 function updateStatus(status) {
@@ -103,6 +122,7 @@ function updateStatus(status) {
 }
 
 export const emitMove = (direction) => socket.emit('move', direction);
+export const emitDash = (direction) => socket.emit('dash', direction);
 export const emitPause = (paused, by) => socket.emit('togglePause', { paused, by });
 export const emitQuit = (by) => socket.emit('quitGame', { by });
 export const emitReady = () => socket.emit('setReady');

@@ -2,6 +2,7 @@ import { state, setPlayerName, setHostId, setGameTime, setQuitModalOpen, getAllP
 import * as net from './net.js';
 import { audioManager } from './audio.js';
 
+// Get DOM elements
 let lobby = null;
 let playerList = null;
 let hostControls = null;
@@ -41,7 +42,7 @@ export function playEndSound() {
 }
 
 export function bindUI() {
-  // Получаем DOM элементы
+  // Get DOM elements
   lobby = document.getElementById('lobby');
   playerList = document.getElementById('player-list');
   hostControls = document.getElementById('host-controls');
@@ -65,7 +66,7 @@ export function bindUI() {
   settingsModal = document.getElementById('settings-modal');
   settingsClose = document.getElementById('settings-close');
 
-  // Привязываем обработчики
+  // Bind event handlers
   setupColorPicker();
   setupReadyButton();
   setupGameTimeInputs();
@@ -140,14 +141,14 @@ function setupHelpModal() {
   helpBtn.addEventListener('click', toggleHelpModal);
   helpClose.addEventListener('click', closeHelpModal);
   
-  // Закрытие по клику вне модального окна
+  // Close when clicking outside the modal window
   helpModal.addEventListener('click', (e) => {
     if (e.target === helpModal) {
       closeHelpModal();
     }
   });
   
-  // Закрытие по Escape
+  // Close with Escape key
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && helpModal.style.display === 'flex') {
       closeHelpModal();
@@ -159,14 +160,14 @@ function setupSettingsModal() {
   settingsBtn.addEventListener('click', toggleSettingsModal);
   settingsClose.addEventListener('click', closeSettingsModal);
   
-  // Закрытие по клику вне модального окна
+  // Close when clicking outside the modal window
   settingsModal.addEventListener('click', (e) => {
     if (e.target === settingsModal) {
       closeSettingsModal();
     }
   });
   
-  // Закрытие по Escape
+  // Close with Escape key
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && settingsModal.style.display === 'flex') {
       closeSettingsModal();
@@ -180,25 +181,25 @@ function setupAudioControls() {
   const volumeValue = document.getElementById('volume-value');
   const testSoundBtn = document.getElementById('test-sound');
   
-  // Загружаем текущие настройки
+  // Load current settings
   const settings = audioManager.getSettings();
   soundToggle.checked = settings.enabled;
   volumeSlider.value = settings.volume * 100;
   volumeValue.textContent = `${Math.round(settings.volume * 100)}%`;
   
-  // Обработчик переключателя звука
+  // Sound toggle handler
   soundToggle.addEventListener('change', () => {
     audioManager.setEnabled(soundToggle.checked);
   });
   
-  // Обработчик слайдера громкости
+  // Volume slider handler
   volumeSlider.addEventListener('input', () => {
     const volume = volumeSlider.value / 100;
     audioManager.setVolume(volume);
     volumeValue.textContent = `${Math.round(volume * 100)}%`;
   });
   
-  // Обработчик кнопки тестирования звука
+  // Test sound button handler
   testSoundBtn.addEventListener('click', () => {
     audioManager.play('coin-pickup');
   });
@@ -217,7 +218,7 @@ function openHelpModal() {
   helpBtn.textContent = '×';
   helpBtn.classList.add('close');
   helpBtn.title = 'Close Help';
-  document.body.style.overflow = 'hidden'; // Предотвращаем скролл фона
+  document.body.style.overflow = 'hidden'; // Prevent background scroll
 }
 
 function closeHelpModal() {
@@ -225,7 +226,7 @@ function closeHelpModal() {
   helpBtn.textContent = '?';
   helpBtn.classList.remove('close');
   helpBtn.title = 'Help & Instructions';
-  document.body.style.overflow = 'hidden'; // Оставляем скролл заблокированным
+  document.body.style.overflow = 'hidden'; // Keep background scroll locked
 }
 
 function toggleSettingsModal() {
@@ -238,12 +239,12 @@ function toggleSettingsModal() {
 
 function openSettingsModal() {
   settingsModal.style.display = 'flex';
-  document.body.style.overflow = 'hidden'; // Предотвращаем скролл фона
+  document.body.style.overflow = 'hidden'; // Prevent background scroll
 }
 
 function closeSettingsModal() {
   settingsModal.style.display = 'none';
-  document.body.style.overflow = 'hidden'; // Оставляем скролл заблокированным
+  document.body.style.overflow = 'hidden'; // Keep background scroll locked
 }
 
 export function openQuitModal() {
@@ -257,7 +258,7 @@ export function closeQuitModal() {
   quitModal.style.display = 'none';
 }
 
-// Функция для создания карточки игрока
+// Function to create a player card
 function createPlayerCard(player) {
   return `
     <div class="player-card ${player.ready ? 'ready' : ''} ${player.isHost ? 'host' : ''}" data-id="${player.id}">
@@ -275,7 +276,7 @@ function createPlayerCard(player) {
   `;
 }
 
-// Обновление списка игроков
+// Update player list
 function updatePlayersList(players) {
   const playersGrid = document.getElementById('players-grid');
   const playerCount = document.querySelector('.player-count');
@@ -289,20 +290,20 @@ export function updateLobby(data) {
   setHostId(data.hostId);
   setGameTime(data.gameTime ?? state.gameTime);
 
-  // Показать лобби, скрыть игру
+  // Show lobby, hide game
   lobby.style.display = 'block';
   gameContainer.style.display = 'none';
   pauseOverlay.style.display = 'none';
   quitBtn.style.display = 'none';
   closeQuitModal();
 
-  // Панель хоста
+  // Host panel
   const iAmHost = state.myId === data.hostId;
   if (hostControls) {
     hostControls.style.display = iAmHost ? 'block' : 'none';
   }
 
-  // Обновляем поля времени
+  // Update time fields
   if (roundMinutesInput && roundSecondsInput) {
     const mins = Math.floor(state.gameTime / 60);
     const secs = state.gameTime % 60;
@@ -310,14 +311,14 @@ export function updateLobby(data) {
     roundSecondsInput.value = secs;
   }
 
-  // Обновляем карточки игроков
+  // Update player cards
   const playersWithHostInfo = players.map(p => ({
     ...p,
     isHost: p.id === data.hostId
   }));
   updatePlayersList(playersWithHostInfo);
 
-  // Кнопка старта
+  // Start button
   const allReady = players.length > 0 && players.every(p => p.ready);
   startGameBtn.style.display = (iAmHost && allReady) ? 'inline-block' : 'none';
 }
@@ -345,7 +346,7 @@ export function showGameQuit(data) {
   location.reload();
 }
 
-// Настройка обработчиков для окна паузы
+// Setup handlers for pause window
 function setupPauseHandlers() {
   const resumeBtn = document.getElementById('resume-btn');
   const quitFromPauseBtn = document.getElementById('quit-from-pause');
@@ -360,7 +361,7 @@ function setupPauseHandlers() {
 
   if (quitFromPauseBtn) {
     quitFromPauseBtn.addEventListener('click', () => {
-      // Скрываем окно паузы и показываем окно подтверждения выхода
+      // Hide pause window and show quit confirmation window
       pauseOverlay.style.display = 'none';
       quitModal.style.display = 'flex';
       setQuitModalOpen(true);

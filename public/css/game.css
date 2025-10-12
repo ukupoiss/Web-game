@@ -520,3 +520,427 @@
     box-shadow: 0 0 10px #FF0000, 0 0 20px rgba(255, 0, 0, 0.5);
   }
 }
+
+  /* Combo Counter Display */
+combo-display {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 48px;
+  font-weight: bold;
+  color: #FFD700;
+  text-shadow: 0 0 20px rgba(255, 215, 0, 0.8),
+               0 0 40px rgba(255, 215, 0, 0.6),
+               2px 2px 4px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+  z-index: 9999;
+  animation: comboPopIn 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+
+@keyframes comboPopIn {
+  0% {
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0;
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.3);
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+}
+
+/* Particle effects for resource collection */
+.particle {
+  position: absolute;
+  pointer-events: none;
+  font-size: 12px;
+  font-weight: bold;
+  z-index: 1000;
+  animation: particleFly 1s ease-out forwards;
+}
+
+@keyframes particleFly {
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--tx), var(--ty)) scale(0);
+    opacity: 0;
+  }
+}
+
+/* Player trail effect */
+.player-trail {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 1;
+  animation: trailFade 0.5s ease-out forwards;
+}
+
+@keyframes trailFade {
+  0% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+/* Shield effect */
+.cell.player.shield-effect {
+  box-shadow: 0 0 25px #4169E1, 0 0 50px rgba(65, 105, 225, 0.8);
+  animation: shieldPulse 1.5s ease-in-out infinite;
+  border-color: #4169E1 !important;
+}
+
+.cell.player.shield-effect::before {
+  content: '🛡️';
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  font-size: 20px;
+  animation: shieldFloat 2s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 3;
+}
+
+@keyframes shieldPulse {
+  0%, 100% { 
+    box-shadow: 0 0 20px #4169E1, 0 0 40px rgba(65, 105, 225, 0.6);
+  }
+  50% { 
+    box-shadow: 0 0 35px #4169E1, 0 0 70px rgba(65, 105, 225, 1);
+  }
+}
+
+@keyframes shieldFloat {
+  0%, 100% { 
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% { 
+    transform: translateY(-5px) rotate(10deg);
+  }
+}
+
+/* Speed boost effect */
+.cell.player.speed-boost-effect {
+  box-shadow: 0 0 25px #FF8C00, 0 0 50px rgba(255, 140, 0, 0.8);
+  animation: speedBoostPulse 0.3s ease-in-out infinite;
+}
+
+.cell.player.speed-boost-effect::after {
+  content: '⚡⚡⚡';
+  position: absolute;
+  left: -35px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 16px;
+  animation: speedTrail 0.5s linear infinite;
+  pointer-events: none;
+  z-index: 3;
+}
+
+@keyframes speedBoostPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+
+@keyframes speedTrail {
+  0% {
+    left: -35px;
+    opacity: 1;
+  }
+  100% {
+    left: 0;
+    opacity: 0;
+  }
+}
+
+/* Multiplier zone effect */
+.resource.multiplier-zone {
+  background: radial-gradient(circle, rgba(255, 215, 0, 0.3), transparent);
+  width: 90px !important;
+  height: 90px !important;
+  border-radius: 50%;
+  position: absolute;
+  margin-left: -30px;
+  margin-top: -30px;
+  box-shadow: 0 0 30px rgba(255, 215, 0, 0.6);
+  animation: zoneGlow 2s ease-in-out infinite;
+  z-index: 0;
+}
+
+@keyframes zoneGlow {
+  0%, 100% {
+    box-shadow: 0 0 30px rgba(255, 215, 0, 0.6);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 50px rgba(255, 215, 0, 0.9);
+    transform: scale(1.05);
+  }
+}
+
+/* Dash effect */
+.dash-trail {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 1;
+  animation: dashTrailFade 0.4s ease-out forwards;
+}
+
+@keyframes dashTrailFade {
+  0% {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2);
+  }
+}
+
+/* Screen shake for explosions */
+@keyframes shake {
+  0%, 100% { transform: translate(0, 0); }
+  10%, 30%, 50%, 70%, 90% { transform: translate(-2px, 2px); }
+  20%, 40%, 60%, 80% { transform: translate(2px, -2px); }
+}
+
+.screen-shake {
+  animation: shake 0.5s;
+}
+
+#game-board.screen-shake {
+  animation: shake 0.5s;
+}
+
+/* Steal effect */
+.steal-indicator {
+  position: absolute;
+  font-size: 20px;
+  font-weight: bold;
+  color: #FF4444;
+  pointer-events: none;
+  z-index: 9999;
+  animation: stealFloat 1s ease-out forwards;
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+}
+
+@keyframes stealFloat {
+  0% {
+    transform: translateY(0) scale(0.5);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-50px) scale(1.5);
+    opacity: 0;
+  }
+}
+
+/* Combo text styles */
+.combo-x2 { color: #44FF44; }
+.combo-x3 { color: #FFD700; }
+.combo-x4 { color: #FF8C00; }
+.combo-x5 { 
+  color: #FF00FF;
+  animation: rainbowGlow 1s linear infinite;
+}
+
+@keyframes rainbowGlow {
+  0% { text-shadow: 0 0 20px #FF0000; }
+  25% { text-shadow: 0 0 20px #FFD700; }
+  50% { text-shadow: 0 0 20px #00FF00; }
+  75% { text-shadow: 0 0 20px #0000FF; }
+  100% { text-shadow: 0 0 20px #FF0000; }
+}
+
+/* Resource spawn animation */
+.resource.spawning {
+  animation: resourceSpawn 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+
+@keyframes resourceSpawn {
+  0% {
+    transform: scale(0) rotate(180deg);
+    opacity: 0;
+  }
+  50% {
+    transform: scale(1.3) rotate(90deg);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+/* Collection flash */
+@keyframes collectFlash {
+  0%, 100% { 
+    box-shadow: 0 0 0 0 rgba(255, 215, 0, 0);
+  }
+  50% { 
+    box-shadow: 0 0 30px 10px rgba(255, 215, 0, 0.8);
+  }
+}
+
+.cell.collect-flash {
+  animation: collectFlash 0.3s ease-out;
+}
+
+/* Improved explosion effect */
+.explosion-wave {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  border: 3px solid #FF4444;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 1000;
+  animation: explosionExpand 1s ease-out forwards;
+}
+
+@keyframes explosionExpand {
+  0% {
+    width: 30px;
+    height: 30px;
+    opacity: 1;
+    border-width: 3px;
+  }
+  100% {
+    width: 300px;
+    height: 300px;
+    opacity: 0;
+    border-width: 0;
+  }
+}
+
+/* Floating points indicator */
+.points-float {
+  position: absolute;
+  font-size: 24px;
+  font-weight: bold;
+  pointer-events: none;
+  z-index: 9999;
+  animation: pointsFloat 1.5s ease-out forwards;
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8),
+               0 0 10px rgba(255, 215, 0, 0.6);
+}
+
+.points-float.positive { color: #44FF44; }
+.points-float.negative { color: #FF4444; }
+.points-float.combo { color: #FFD700; }
+
+@keyframes pointsFloat {
+  0% {
+    transform: translateY(0) scale(0.5);
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-80px) scale(1.2);
+    opacity: 0;
+  }
+}
+
+/* HUD Combo Display */
+.hud-combo {
+  position: fixed;
+  bottom: 100px;
+  right: 20px;
+  background: linear-gradient(135deg, rgba(255, 215, 0, 0.9), rgba(255, 140, 0, 0.9));
+  padding: 15px 25px;
+  border-radius: 15px;
+  font-size: 24px;
+  font-weight: bold;
+  color: white;
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  animation: comboHudPulse 0.5s ease-in-out infinite alternate;
+  z-index: 1001;
+}
+
+@keyframes comboHudPulse {
+  0% { transform: scale(1); }
+  100% { transform: scale(1.05); }
+}
+
+/* Dash cooldown indicator */
+.dash-cooldown {
+  position: fixed;
+  bottom: 40px;
+  right: 20px;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  color: white;
+  border: 3px solid rgba(255, 140, 0, 0.8);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+  z-index: 1001;
+}
+
+.dash-cooldown.ready {
+  background: rgba(255, 140, 0, 0.8);
+  animation: dashReady 0.5s ease-in-out infinite alternate;
+}
+
+.dash-cooldown .cooldown-text {
+  font-size: 16px;
+  font-weight: bold;
+}
+
+@keyframes dashReady {
+  0% { 
+    transform: scale(1); 
+  }
+  100% { 
+    transform: scale(1.1); 
+    box-shadow: 0 0 20px rgba(255, 140, 0, 0.8); 
+  }
+}
+
+/* Mobile responsive adjustments */
+@media (max-width: 768px) {
+  .combo-display {
+    font-size: 36px;
+  }
+  
+  .hud-combo {
+    bottom: 80px;
+    right: 10px;
+    padding: 10px 20px;
+    font-size: 20px;
+  }
+  
+  .dash-cooldown {
+    bottom: 20px;
+    right: 10px;
+    width: 50px;
+    height: 50px;
+    font-size: 20px;
+  }
+  
+  .points-float {
+    font-size: 20px;
+  }
+}

@@ -39,6 +39,13 @@ function registerSocketHandlers(io) {
       }
     });
 
+     socket.on("dash", (direction) => {
+      if (movement.isValidDirection(direction)) {
+        movement.handleDash(socket, direction, io);
+      }
+    });
+
+
     socket.on("togglePause", (data) => {
       game.togglePause(io, data);
     });

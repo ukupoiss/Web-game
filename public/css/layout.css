@@ -50,9 +50,9 @@
 #scoreboard .effect-icon {
   display: inline-block;
   margin-left: 8px;
-  padding: 4px 8px; /* Увеличили padding */
+  padding: 4px 8px; 
   border-radius: 12px;
-  font-size: 14px; /* Увеличили с 12px до 14px */
+  font-size: 14px; 
   font-weight: bold;
   animation: effectPulse 1.5s ease-in-out infinite alternate;
   text-shadow: 0 0 4px rgba(255, 215, 0, 0.8);

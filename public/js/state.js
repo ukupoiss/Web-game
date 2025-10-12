@@ -6,7 +6,7 @@ export const state = {
   gameStatus: 'lobby', // 'lobby' | 'playing'
   gameTime: 60,
   
-  // Участники
+  // Participants
   playerName: '',
   hostId: null,
   players: {},
