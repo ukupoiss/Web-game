@@ -97,6 +97,46 @@ function togglePause(io, data) {
     by: data.by,
   });
 }
+function restartGame(io, by) {
+  console.log(`Game restarting by ${by}...`);
+
+  // Stop existing timers & resources
+  const gameInterval = state.getGameInterval();
+  if (gameInterval) {
+    clearInterval(gameInterval);
+    state.setGameInterval(null);
+  }
+
+  resources.stopSpawning();
+
+  // Reset core game state
+  state.setGameStatus("started");
+  state.setGamePaused(false);
+  state.clearResources();
+  state.setRemainingTime(state.getGameTime());
+
+  // Reset players — scores, ready status, and random positions
+  const players = state.getPlayers();
+  Object.values(players).forEach((p) => {
+    p.x = Math.floor(Math.random() * 20);
+    p.y = Math.floor(Math.random() * 20);
+    p.score = 0;
+    p.ready = false;
+  });
+
+  // Restart resource spawning
+  resources.startSpawning(io);
+
+  // Emit new game start data to all players
+  io.emit("game-restarted", {
+    by,
+    players: state.getPlayers(),
+    resources: state.getResources(),
+  });
+
+  // Restart timer
+  startGameTimer(io);
+}
 
 function quitGame(socket, io, data) {
   if (state.getGameStatus() !== "started") return;
@@ -110,5 +150,6 @@ module.exports = {
   endGameByTimeout,
   endGameByQuit,
   togglePause,
+  restartGame,
   quitGame,
 };

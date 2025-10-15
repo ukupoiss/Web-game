@@ -345,17 +345,34 @@ export function showGameQuit(data) {
   alert(`⛔ Game was ended by ${data.by}`);
   location.reload();
 }
+export function showGameRestarted(data) {
+  alert(`🔄 Game was restarted by ${data.by}`);
+  
+  // Reset the UI
+  lobby.style.display = 'none';
+  gameContainer.style.display = 'block';
+  pauseOverlay.style.display = 'none';
+  quitBtn.style.display = 'inline-block';
+
+}
 
 // Setup handlers for pause window
 function setupPauseHandlers() {
   const resumeBtn = document.getElementById('resume-btn');
   const quitFromPauseBtn = document.getElementById('quit-from-pause');
+  const restartBtn = document.getElementById('restart-btn');
 
   if (resumeBtn) {
-    resumeBtn.addEventListener('click', () => {
-      import('./net.js').then(({ emitPause }) => {
-        emitPause(false, state.playerName || 'Unknown');
-      });
+  resumeBtn.addEventListener('click', () => {
+    import('./net.js').then(({ emitPause }) => {
+      emitPause(!state.paused, state.playerName || 'Unknown');
+    });
+    });
+  }
+  if (restartBtn) {
+    restartBtn.addEventListener('click', () => {
+    const byName = state.playerName || state.myId || 'Unknown';
+    net.emitRestart(byName);
     });
   }
 

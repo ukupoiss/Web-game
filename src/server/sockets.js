@@ -54,6 +54,10 @@ function registerSocketHandlers(io) {
       game.quitGame(socket, io, data);
     });
 
+    socket.on("restartGame", (data) => {
+      game.restartGame(io, data.by);
+    });
+
     //=== disconnect ===
 
     socket.on("disconnect", () => {

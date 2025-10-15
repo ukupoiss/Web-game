@@ -90,6 +90,11 @@ export function connect() {
     playEndSound();
     showGameEnded(data);
   });
+  socket.on('game-restarted', (data) => {
+    import('./ui.js').then(ui => {
+    ui.showGameRestarted(data);
+    });
+  });
 
   socket.on('gameQuit', (data) => {
     showGameQuit(data);
@@ -124,6 +129,7 @@ function updateStatus(status) {
 export const emitMove = (direction) => socket.emit('move', direction);
 export const emitDash = (direction) => socket.emit('dash', direction);
 export const emitPause = (paused, by) => socket.emit('togglePause', { paused, by });
+export const emitRestart = (by) => socket.emit('restartGame', { by });
 export const emitQuit = (by) => socket.emit('quitGame', { by });
 export const emitReady = () => socket.emit('setReady');
 export const emitStart = () => socket.emit('startGame');
