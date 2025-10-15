@@ -346,14 +346,13 @@ export function showGameQuit(data) {
   location.reload();
 }
 export function showGameRestarted(data) {
-  alert(`🔄 Game was restarted by ${data.by}`);
+  alert(`🔄 Game was restarted by ${data.by}\n\n👉 Press "OK" and then "P" to continue`);
   
   // Reset the UI
   lobby.style.display = 'none';
   gameContainer.style.display = 'block';
   pauseOverlay.style.display = 'none';
   quitBtn.style.display = 'inline-block';
-
 }
 
 // Setup handlers for pause window
